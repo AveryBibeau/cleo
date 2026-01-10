@@ -56,10 +56,10 @@ export async function renderRoute<P extends h.JSX.IntrinsicAttributes, L>(
   let defaultLayoutToUse = DefaultLayout
   try {
     // @ts-ignore
-    let maybeUserDefaultLayout = Object.values(await import.meta.glob('/layouts/default.{tsx,jsx}'))
+    let maybeUserDefaultLayout = Object.values(await import.meta.glob('/layouts/default.{tsx,jsx}')) as Array<() => Promise<any>>
 
     if (maybeUserDefaultLayout.length > 0) {
-      let userDefaultLayout = (await maybeUserDefaultLayout[0]()) as any
+      let userDefaultLayout = (await (maybeUserDefaultLayout[0])()) as any
       if (userDefaultLayout.default) {
         defaultLayoutToUse = userDefaultLayout.default
       }
@@ -92,14 +92,14 @@ export async function renderComponent<P extends h.JSX.IntrinsicAttributes>(
   request: FastifyRequest,
   cleoConfig: CleoConfig
 ) {
-  const Component = options.component
+  const Component = options.component as ComponentType<P>
 
   for (let renderRouteHook of cleoConfig?.hooks?.beforeRenderPage ?? []) {
     // @ts-ignore
-    await renderRouteHook(request, reply, options)
+    await renderRouteHook(request, null, options)
   }
 
-  return render(<Component {...(options.props ?? ({} as P))}></Component>)
+  return render(<Component {...(options.props ?? ({} as P))} />)
 }
 
 function renderPage<P extends h.JSX.IntrinsicAttributes, L>(
@@ -112,12 +112,12 @@ function renderPage<P extends h.JSX.IntrinsicAttributes, L>(
   reply: FastifyReply,
   cleoConfig: CleoConfig
 ) {
-  const Layout = layout
-  const Page = page
+  const Layout = layout as FunctionComponent<L>
+  const Page = page as FunctionComponent<P>
 
   const markup = render(
     <Layout {...(layoutProps as L)}>
-      <Page {...props}></Page>
+      <Page {...props} />
     </Layout>
   )
 

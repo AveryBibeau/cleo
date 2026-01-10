@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { start } from '@fastify/restartable'
+import { restartable } from '@fastify/restartable'
 import type { ConfigEnv, ViteDevServer } from 'vite'
 
 import { createRouteIncludes, parseFilePathToRoutePath, routeMethods } from './lib/parseRoutes.js'
@@ -35,8 +35,8 @@ async function loadCleoConfig(vite: ViteDevServer): Promise<CleoConfig> {
 
 export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv, typeProvider?: CleoTypeProviderOpts) {
   let app: FastifyInstance
-  let restart: Awaited<ReturnType<typeof start>>['restart']
-  let listen: Awaited<ReturnType<typeof start>>['listen']
+  let restart: (restartOpts?: unknown) => Promise<void>
+  let listen: FastifyInstance['listen']
 
   await initializeRoutes(typeProvider)
 
@@ -80,10 +80,6 @@ export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv,
       await hook(app, { isDev: true, prerender: false })
     }
 
-    // Render helper is called dynamically
-    app.decorateReply('render', null)
-    app.decorateReply('renderFragment', null)
-
     for (let i = 0; i < routeFilePaths.length; i++) {
       let filePath = routeFilePaths[i]
       // Load the route file
@@ -112,7 +108,7 @@ export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv,
       }
     }
 
-    app.addHook('onRequest', async (req, reply) => {
+    app.addHook('preHandler', async (req, reply) => {
       let { url } = req.raw
 
       if (url) {
@@ -133,32 +129,30 @@ export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv,
           return this.html(result)
         }
       }
-      return
     })
   }
 
   let cleoConfig = await loadCleoConfig(vite)
 
-  const restartableOpts = {
-    runAfterLoad,
-    app: appLoader,
-    ssrFixStacktrace: vite.ssrFixStacktrace,
-
-    ...(cleoConfig.fastifyOpts ?? {}),
+  const createApplication = async (fastify: any, opts: any) => {
+    const app = fastify({ ...opts, ...cleoConfig.fastifyOpts }) as FastifyInstance
+    await runAfterLoad(app)
+    return app
   }
 
-  // @ts-ignore
-  let restartable = await start(restartableOpts)
+  const restartableApp = await restartable(createApplication as any, {
+    ...cleoConfig.fastifyOpts,
+  })
 
   // Pass requests to the Vite dev server through to the Fastify server
   vite.middlewares.use(async function (req, res, next) {
-    await restartable.app.ready()
-    return restartable.app.routing(req, res)
+    await restartableApp.ready()
+    return (restartableApp as any).routing(req, res)
   })
 
-  restart = restartable.restart
-  listen = restartable.listen
-  app = restartable.app
+  restart = restartableApp.restart
+  listen = restartableApp.listen.bind(restartableApp) as FastifyInstance['listen']
+  app = restartableApp as unknown as FastifyInstance
 
   return { app, vite, listen }
 }

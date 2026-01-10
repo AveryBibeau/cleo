@@ -1,4 +1,4 @@
-import fastify, { FastifyInstance, FastifyReply } from 'fastify'
+import fastify, { FastifyInstance, FastifyReply, FastifyError, FastifyRequest } from 'fastify'
 import { Fragment } from 'preact'
 
 import { ErrorLayout } from './layouts/error.js'
@@ -11,9 +11,9 @@ export async function createApp(app: FastifyInstance, opts: any) {
   })
 
   async function errorHandler(
-    error: fastify.FastifyError,
-    request: fastify.FastifyRequest,
-    reply: fastify.FastifyReply
+    error: FastifyError,
+    request: FastifyRequest,
+    reply: FastifyReply
   ) {
     // Skip the error handler and send an empty 401 for basic auth requests
     // See: https://github.com/fastify/fastify-basic-auth
@@ -26,7 +26,7 @@ export async function createApp(app: FastifyInstance, opts: any) {
 
     let errorLayoutToUse = ErrorLayout
     try {
-      let maybeUserErrorLayout = Object.values(await import.meta.glob('/layouts/error.{tsx,jsx}'))
+      let maybeUserErrorLayout = Object.values(await import.meta.glob('/layouts/error.{tsx,jsx}')) as Array<() => Promise<any>>
       if (maybeUserErrorLayout.length > 0) {
         let userErrorLayout = (await maybeUserErrorLayout[0]()) as any
         if (userErrorLayout.default) {
@@ -57,7 +57,7 @@ export async function createApp(app: FastifyInstance, opts: any) {
   // Custom error handler for rendering error layout
   app.setErrorHandler(async function (error, request, reply) {
     isDev && opts?.ssrFixStacktrace(error)
-    return await errorHandler(error, request, reply)
+    return await errorHandler(error as FastifyError, request, reply)
   })
 
   app.setNotFoundHandler(async function (request, reply) {

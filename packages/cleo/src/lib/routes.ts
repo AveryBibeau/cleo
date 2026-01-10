@@ -1,11 +1,11 @@
-import { pathToRegexp, compile, Key, PathFunction } from 'path-to-regexp'
+import { pathToRegexp, compile, match, Key } from 'path-to-regexp'
 
 export interface RouteInfo {
   name: string
   path: string
-  matcher?: RegExp
+  matcher?: ReturnType<typeof match>
   keys?: Key[]
-  compiler?: PathFunction<object>
+  compiler?: ReturnType<typeof compile>
 }
 
 export type RouteParamsRecord = Record<string, any>
@@ -52,11 +52,10 @@ export function getHref(config: GetHrefConfig, routeConfig: RouteInfo[]): string
 export function createRouterConfig(routes: Pick<RouteInfo, 'name' | 'path'>[]): RouteInfo[] {
   return routes.map((route) => {
     if (route.path.includes('/:')) {
-      let keys: Key[] = []
-      let matcher = pathToRegexp(route.path, keys)
+      const { keys } = pathToRegexp(route.path)
       return {
         ...route,
-        matcher,
+        matcher: match(route.path),
         compiler: compile(route.path, { encode: encodeURIComponent }),
         keys,
       }

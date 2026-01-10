@@ -102,7 +102,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
 
         let baseConfig = mergeConfig(config, baseViteConfig())
         // Initial (client) build
-        if (configEnv.command === 'build' && !viteConfigEnv.ssrBuild) {
+        if (configEnv.command === 'build' && !viteConfigEnv.isSsrBuild) {
           await fs.remove(path.resolve(root, './dist'))
           return mergeConfig(baseConfig, {
             build: {
@@ -111,7 +111,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
           })
         }
         // Follow up (server) build
-        else if (configEnv.ssrBuild) {
+        else if (configEnv.isSsrBuild) {
           return mergeConfig(baseConfig, {
             build: {
               sourcemap: true,
@@ -130,7 +130,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
       },
 
       async buildStart() {
-        if (!viteConfigEnv.ssrBuild && viteConfigEnv.command === 'build') {
+        if (!viteConfigEnv.isSsrBuild && viteConfigEnv.command === 'build') {
           // Create the initial includes files
           // Find all the routes
           let routeFilePaths = await globby([
@@ -158,7 +158,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
     checker({ typescript: true }),
     // Note: preact auto imports with "jsxImportSource": "preact" in tsconfig.json required version match for preact
     // between cleo and project
-    AutoImport({
+    ...[AutoImport({
       imports: [
         {
           preact: ['h', 'Fragment'],
@@ -168,7 +168,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
       ],
       // TODO: This fails if included in the ./.cleo/@types directory if the directory doesn't exist yet
       dts: './.cleo/@types/auto-imports.d.ts',
-    }),
-    chainBuild(opts),
+    })].flat(),
+    await chainBuild(opts),
   ]
 }

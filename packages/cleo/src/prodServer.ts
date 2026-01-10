@@ -6,7 +6,6 @@ import { FastifyReply, fastify } from 'fastify'
 import { createApp } from './app.js'
 import { renderComponent, renderRoute, RenderFragmentOptions, RenderRouteOptions } from './lib/view/render.js'
 import { parseFilePathToRoutePath, routeMethods } from './lib/parseRoutes.js'
-import { ServerResponse } from 'http'
 import { CleoConfig, CleoConfigCtx, DefineCleoConfigResolver } from './cleoConfig.js'
 import { UserConfig } from 'vite'
 
@@ -62,27 +61,32 @@ export async function createServer(ctx: CleoConfigCtx) {
     index: false,
 
     // TODO: Allow passing custom headers for static assets
-    setHeaders: (reply: ServerResponse, pathName: string) => {
+    setHeaders: (res, pathName) => {
       const relativePath = pathName.replace(PUBLIC_DIR, '')
       if (relativePath.startsWith('/assets/')) {
-        reply.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
       } else {
-        reply.setHeader('Cache-Control', 'public, max-age=3600')
+        res.setHeader('Cache-Control', 'public, max-age=3600')
       }
     },
-  } as FastifyStaticOptions)
+  })
 
   // Get the production html template
   let prodTemplate = fs.readFileSync(path.resolve(root, './dist/client/index.html'), 'utf-8')
 
-  app.decorateReply('renderFragment', async function (this: FastifyReply, options: RenderFragmentOptions) {
-    let result = await renderComponent(options, this.request, cleoConfig)
-    return this.header('c-fragment', true).html(result)
-  })
+  // Add render helpers via preHandler hook
+  app.addHook('preHandler', async (req, reply) => {
+    // @ts-ignore
+    reply.renderFragment = async function (this: FastifyReply, options: RenderFragmentOptions) {
+      let result = await renderComponent(options, this.request, cleoConfig)
+      return this.header('c-fragment', true).html(result)
+    }
 
-  app.decorateReply('render', async function (this: FastifyReply, options: RenderRouteOptions) {
-    let result = await renderRoute(options, this.request, this, prodTemplate, cleoConfig)
-    return this.html(result)
+    // @ts-ignore
+    reply.render = async function (this: FastifyReply, options: RenderRouteOptions) {
+      let result = await renderRoute(options, this.request, this, prodTemplate, cleoConfig)
+      return this.html(result)
+    }
   })
 
   // TODO: Confirm behavior with vite.resolveHostname - https://github.com/vitejs/vite/blob/0a699856b248116632c1ac18515c0a5c7cf3d1db/packages/vite/src/node/utils.ts#L820-L846
