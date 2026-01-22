@@ -11,6 +11,7 @@
     "@fastify/error": "^4.2.0",
     "@fastify/restartable": "^3.0.2",
     "@fastify/static": "^9.0.0",
+    "@preact/preset-vite": "^2.10.2",
     "@types/fs-extra": "^11.0.4",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^22.15.18",

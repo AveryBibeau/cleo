@@ -120,13 +120,13 @@ export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv,
         // @ts-ignore
         reply.renderFragment = async function (this: FastifyReply, options: RenderRouteOptions) {
           let result = await renderComponent(options, this.request, cleoConfig)
-          return this.header('c-fragment', true).html(result)
+          return this.header('c-fragment', true).type('text/html; charset=utf-8').send(result)
         }
 
         // @ts-ignore
         reply.render = async function (this: FastifyReply, options: RenderRouteOptions) {
           let result = await renderRoute(options, req, reply, template, cleoConfig)
-          return this.html(result)
+          return this.type('text/html; charset=utf-8').send(result)
         }
       }
     })

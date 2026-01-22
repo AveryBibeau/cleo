@@ -6,10 +6,6 @@ import { ErrorLayout } from './layouts/error.js'
 import { __dirname, isDev } from './shared.js'
 
 export async function createApp(app: FastifyInstance, opts: any) {
-  app.decorateReply('html', function (this: FastifyReply, content: string) {
-    return this.type('text/html; charset=utf-8').send(content)
-  })
-
   async function errorHandler(
     error: FastifyError,
     request: FastifyRequest,
