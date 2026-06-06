@@ -9,7 +9,6 @@
     "jsxImportSource": "preact",
     "sourceMap": true,
     "declaration": true,
-    "baseUrl": "./src",
     "strict": true,
     "esModuleInterop": true,
     "allowJs": true,

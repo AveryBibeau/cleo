@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { evaluate } from '@mdx-js/mdx'
+// @ts-ignore
 import mdxPrism from 'mdx-prism'
 import remarkGFM from 'remark-gfm'
 import { Fragment, jsx, jsxs } from 'preact/jsx-runtime'

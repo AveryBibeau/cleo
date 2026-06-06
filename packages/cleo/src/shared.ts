@@ -19,9 +19,10 @@ export function baseViteConfig(): UserConfig {
   return {
     root,
     appType: 'custom',
-    esbuild: {
-      jsxFactory: 'h',
-      jsxFragment: 'Fragment',
+    oxc: {
+      jsx: {
+        importSource: 'preact',
+      },
     },
     build: {
       commonjsOptions: {
