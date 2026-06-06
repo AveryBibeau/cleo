@@ -45,7 +45,7 @@ export function ensureCleoDirs(): Plugin {
       await fs.ensureDir(path.resolve(root, './.cleo/@types/'))
       await fs.copyFile(
         path.resolve(__dirname, '../../src/includes/tsconfig.json'),
-        path.resolve(root, './.cleo/tsconfig.json')
+        path.resolve(root, './.cleo/tsconfig.json'),
       )
     },
   }
@@ -69,7 +69,10 @@ export async function chainBuild(opts: CleoPluginOpts): Promise<Plugin> {
         if (opts.prerender) console.info('Building production server for prerendering')
         await build({
           build: {
-            ssr: true,
+            sourcemap: true,
+            ssr: opts.prerender ? path.resolve(__dirname, '../generate.js') : path.resolve(__dirname, '../prod.js'),
+            outDir: path.resolve(root, './dist'),
+            copyPublicDir: false,
           },
           logLevel: opts.prerender ? 'warn' : 'info',
         })
@@ -102,7 +105,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
 
         let baseConfig = mergeConfig(config, baseViteConfig())
         // Initial (client) build
-        if (configEnv.command === 'build' && !viteConfigEnv.ssrBuild) {
+        if (configEnv.command === 'build' && !configEnv.isSsrBuild) {
           await fs.remove(path.resolve(root, './dist'))
           return mergeConfig(baseConfig, {
             build: {
@@ -111,7 +114,8 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
           })
         }
         // Follow up (server) build
-        else if (configEnv.ssrBuild) {
+        else if (configEnv.isSsrBuild) {
+          console.log('Server build config')
           return mergeConfig(baseConfig, {
             build: {
               sourcemap: true,
@@ -130,7 +134,7 @@ export async function cleo(opts: CleoPluginOpts = {}): Promise<Plugin[]> {
       },
 
       async buildStart() {
-        if (!viteConfigEnv.ssrBuild && viteConfigEnv.command === 'build') {
+        if (!viteConfigEnv.isSsrBuild && viteConfigEnv.command === 'build') {
           // Create the initial includes files
           // Find all the routes
           let routeFilePaths = await globby([
