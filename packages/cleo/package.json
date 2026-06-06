@@ -1,6 +1,6 @@
 {
   "name": "@ordinal/cleo",
-  "version": "vite-5",
+  "version": "0.7.0-vite5",
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch"
