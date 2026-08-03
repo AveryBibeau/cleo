@@ -57,6 +57,7 @@ export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv,
 
       ...(cleoConfig.fastifyOpts ?? {}),
     })
+    vite.ws.send({ type: 'full-reload' })
     console.timeEnd('Rebooting Fastify server')
   }, 50)
 
@@ -119,7 +120,7 @@ export async function createDevServer(vite: ViteDevServer, configEnv: ConfigEnv,
 
         // @ts-ignore
         reply.renderFragment = async function (this: FastifyReply, options: RenderRouteOptions) {
-          let result = await renderComponent(options, this.request, cleoConfig)
+          let result = await renderComponent(options, this.request, this, cleoConfig)
           return this.header('c-fragment', true).type('text/html; charset=utf-8').send(result)
         }
 

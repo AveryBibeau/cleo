@@ -90,13 +90,14 @@ export async function renderRoute<P extends h.JSX.IntrinsicAttributes, L>(
 export async function renderComponent<P extends h.JSX.IntrinsicAttributes>(
   options: RenderFragmentOptions<P>,
   request: FastifyRequest,
+  reply: FastifyReply,
   cleoConfig: CleoConfig
 ) {
   const Component = options.component as ComponentType<P>
 
   for (let renderRouteHook of cleoConfig?.hooks?.beforeRenderPage ?? []) {
     // @ts-ignore
-    await renderRouteHook(request, null, options)
+    await renderRouteHook(request, reply, options)
   }
 
   return render(<Component {...(options.props ?? ({} as P))} />)
